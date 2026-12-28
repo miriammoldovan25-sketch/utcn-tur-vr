@@ -27,7 +27,7 @@
 
       var canvas = document.querySelector("#unity-canvas");
       var loading = document.querySelector("#utcn-loading");
-      var status = document.querySelector("#utcn-status");
+      var statusEl = document.querySelector("#utcn-status");
       var barFill = document.querySelector("#utcn-bar-fill");
       var vrButton = document.getElementById("utcn-vr");
       var hint = document.getElementById("utcn-hint");
@@ -45,7 +45,7 @@
           if (x.done) break;
           chunks.push(x.value); got += x.value.length;
           bar(0.8 * got / total);
-          status.textContent = "Se încarcă… / Loading… " + Math.round(got / 1048576) + " MB";
+          statusEl.textContent = "Se încarcă… / Loading… " + Math.round(got / 1048576) + " MB";
         }
         return new Blob(chunks);
       }
@@ -73,18 +73,18 @@
           var script = document.createElement("script");
           script.src = "Web.loader.js" + V;
           script.onload = function () {
-            status.textContent = "Pornesc turul… / Starting…";
+            statusEl.textContent = "Pornesc turul… / Starting…";
             createUnityInstance(canvas, config, function (p) { bar(0.8 + 0.2 * p); })
               .then(function (instance) {
                 unityInstance = instance;
                 loading.style.display = "none";
                 vrButton.style.display = "flex";
                 hint.style.display = "block";
-              }).catch(function (m) { status.textContent = "Eroare: " + m; });
+              }).catch(function (m) { statusEl.textContent = "Eroare: " + m; });
           };
           document.body.appendChild(script);
         } catch (e) {
-          status.textContent = "Eroare la încărcare: " + e.message;
+          statusEl.textContent = "Eroare la încărcare: " + e.message;
         }
       })();
 
