@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ro">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>UTCN Campus VR</title>
+    <meta name="description" content="Turul virtual VR al Universitatii Tehnice din Cluj-Napoca">
+    <link rel="shortcut icon" href="favicon.ico">
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <div id="unity-container">
+      <canvas id="unity-canvas" style="width: 100%; height: 100%;"></canvas>
+      <div id="utcn-loading">
+        <img src="utcn_logo_white.png" alt="UTCN">
+        <h1>Turul virtual UTCN</h1>
+        <p id="utcn-status">Se încarcă… / Loading…</p>
+        <div id="utcn-bar"><div id="utcn-bar-fill"></div></div>
+      </div>
+      <div id="utcn-hint">Pune ochelarii și apasă butonul ca să intri în tur / Press the button to enter the tour</div>
+      <button id="utcn-vr" disabled>Intră în VR &nbsp;·&nbsp; Enter VR</button>
+    </div>
+    <script>
+      // Fisierele mari sunt impartite in bucati (limita de upload GitHub web); le reunim in browser.
+      var PARTS = { data: 7, wasm: 4 };
+      var V = "?v=20261228";
+
+      var canvas = document.querySelector("#unity-canvas");
+      var loading = document.querySelector("#utcn-loading");
+      var status = document.querySelector("#utcn-status");
+      var barFill = document.querySelector("#utcn-bar-fill");
+      var vrButton = document.getElementById("utcn-vr");
+      var hint = document.getElementById("utcn-hint");
+      var unityInstance = null;
+
+      var total = 0, got = 0;
+      function bar(p) { barFill.style.width = (100 * p) + "%"; }
+
+      async function fetchPart(url) {
+        var r = await fetch(url);
+        if (!r.ok) throw new Error(url + " " + r.status);
+        var reader = r.body.getReader(), chunks = [];
+        for (;;) {
+          var x = await reader.read();
+          if (x.done) break;
+          chunks.push(x.value); got += x.value.length;
+          bar(0.8 * got / total);
+          status.textContent = "Se încarcă… / Loading… " + Math.round(got / 1048576) + " MB";
+        }
+        return new Blob(chunks);
+      }
+      async function joined(name, n) {
+        var list = [];
+        for (var i = 0; i < n; i++) list.push(name + ".part" + (i < 10 ? "0" : "") + i + V);
+        var blobs = await Promise.all(list.map(fetchPart));
+        return URL.createObjectURL(new Blob(blobs, { type: "application/octet-stream" }));
+      }
+
+      (async function () {
+        try {
+          total = 3600000 * 9 + 3189670 + 3552945;
+          var dataUrl = await joined("data", PARTS.data);
+          var codeUrl = await joined("wasm", PARTS.wasm);
+          var config = {
+            dataUrl: dataUrl,
+            frameworkUrl: "Web.framework.js.unityweb" + V,
+            codeUrl: codeUrl,
+            streamingAssetsUrl: location.href.replace(/[^\/]*$/, ""),
+            companyName: "UTCN",
+            productName: "UTCN Campus VR",
+            productVersion: "0.1.0",
+          };
+          var script = document.createElement("script");
+          script.src = "Web.loader.js" + V;
+          script.onload = function () {
+            status.textContent = "Pornesc turul… / Starting…";
+            createUnityInstance(canvas, config, function (p) { bar(0.8 + 0.2 * p); })
+              .then(function (instance) {
+                unityInstance = instance;
+                loading.style.display = "none";
+                vrButton.style.display = "flex";
+                hint.style.display = "block";
+              }).catch(function (m) { status.textContent = "Eroare: " + m; });
+          };
+          document.body.appendChild(script);
+        } catch (e) {
+          status.textContent = "Eroare la încărcare: " + e.message;
+        }
+      })();
+
+      document.addEventListener('onVRSupportedCheck', function (event) {
+        vrButton.disabled = !event.detail.supported;
+      }, false);
+
+      vrButton.addEventListener('click', function () {
+        if (unityInstance) unityInstance.Module.WebXR.toggleVR();
+      }, false);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+html, body { padding: 0; margin: 0; height: 100%; background: #2B0B0A; overflow: hidden; font-family: "Segoe UI", Roboto, Arial, sans-serif }
+#unity-container { position: absolute; width: 100%; height: 100% }
+#unity-canvas { background: #2B0B0A }
+#utcn-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-align: center; background: #2B0B0A }
+#utcn-loading img { width: 220px; margin-bottom: 26px }
+#utcn-loading h1 { font-size: 34px; margin: 0 0 8px }
+#utcn-loading p { color: #f3c9c4; font-size: 18px; margin: 0 0 26px }
+#utcn-bar { width: 420px; max-width: 70vw; height: 12px; border-radius: 6px; background: #4a1714; overflow: hidden }
+#utcn-bar-fill { width: 0%; height: 100%; background: #A9261E; transition: width .2s }
+#utcn-vr { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); display: none; align-items: center; gap: 14px;
+  background: #A9261E; color: #fff; border: 0; border-radius: 60px; padding: 20px 46px; font-size: 26px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 6px 24px rgba(0,0,0,.35) }
+#utcn-vr:hover { background: #C83A30 }
+#utcn-vr:disabled { background: #6b4542; cursor: default }
+#utcn-hint { position: fixed; left: 0; right: 0; bottom: 100px; text-align: center; color: #f3c9c4; font-size: 16px; display: none }
