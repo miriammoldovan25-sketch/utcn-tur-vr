@@ -1,100 +1,49 @@
 <!DOCTYPE html>
 <html lang="ro">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>UTCN Campus VR</title>
-    <meta name="description" content="Turul virtual VR al Universitatii Tehnice din Cluj-Napoca">
-    <link rel="shortcut icon" href="favicon.ico">
-    <link rel="stylesheet" href="style.css">
-  </head>
-  <body>
-    <div id="unity-container">
-      <canvas id="unity-canvas" style="width: 100%; height: 100%;"></canvas>
-      <div id="utcn-loading">
-        <img src="utcn_logo_white.png" alt="UTCN">
-        <h1>Turul virtual UTCN</h1>
-        <p id="utcn-status">Se încarcă… / Loading…</p>
-        <div id="utcn-bar"><div id="utcn-bar-fill"></div></div>
-      </div>
-      <div id="utcn-hint">Pune ochelarii și apasă butonul ca să intri în tur / Press the button to enter the tour</div>
-      <button id="utcn-vr" disabled>Intră în VR &nbsp;·&nbsp; Enter VR</button>
-    </div>
-    <script>
-      // Fisierele mari sunt impartite in bucati (limita de upload GitHub web); le reunim in browser.
-      var PARTS = { data: 7, wasm: 4 };
-      var V = "?v=20261228";
-
-      var canvas = document.querySelector("#unity-canvas");
-      var loading = document.querySelector("#utcn-loading");
-      var statusEl = document.querySelector("#utcn-status");
-      var barFill = document.querySelector("#utcn-bar-fill");
-      var vrButton = document.getElementById("utcn-vr");
-      var hint = document.getElementById("utcn-hint");
-      var unityInstance = null;
-
-      var total = 0, got = 0;
-      function bar(p) { barFill.style.width = (100 * p) + "%"; }
-
-      async function fetchPart(url) {
-        var r = await fetch(url);
-        if (!r.ok) throw new Error(url + " " + r.status);
-        var reader = r.body.getReader(), chunks = [];
-        for (;;) {
-          var x = await reader.read();
-          if (x.done) break;
-          chunks.push(x.value); got += x.value.length;
-          bar(0.8 * got / total);
-          statusEl.textContent = "Se încarcă… / Loading… " + Math.round(got / 1048576) + " MB";
-        }
-        return new Blob(chunks);
-      }
-      async function joined(name, n) {
-        var list = [];
-        for (var i = 0; i < n; i++) list.push(name + ".part" + (i < 10 ? "0" : "") + i + V);
-        var blobs = await Promise.all(list.map(fetchPart));
-        return URL.createObjectURL(new Blob(blobs, { type: "application/octet-stream" }));
-      }
-
-      (async function () {
-        try {
-          total = 3600000 * 9 + 3189670 + 3552945;
-          var dataUrl = await joined("data", PARTS.data);
-          var codeUrl = await joined("wasm", PARTS.wasm);
-          var config = {
-            dataUrl: dataUrl,
-            frameworkUrl: "Web.framework.js.unityweb" + V,
-            codeUrl: codeUrl,
-            streamingAssetsUrl: location.href.replace(/[^\/]*$/, ""),
-            companyName: "UTCN",
-            productName: "UTCN Campus VR",
-            productVersion: "0.1.0",
-          };
-          var script = document.createElement("script");
-          script.src = "Web.loader.js" + V;
-          script.onload = function () {
-            statusEl.textContent = "Pornesc turul… / Starting…";
-            createUnityInstance(canvas, config, function (p) { bar(0.8 + 0.2 * p); })
-              .then(function (instance) {
-                unityInstance = instance;
-                loading.style.display = "none";
-                vrButton.style.display = "flex";
-                hint.style.display = "block";
-              }).catch(function (m) { statusEl.textContent = "Eroare: " + m; });
-          };
-          document.body.appendChild(script);
-        } catch (e) {
-          statusEl.textContent = "Eroare la încărcare: " + e.message;
-        }
-      })();
-
-      document.addEventListener('onVRSupportedCheck', function (event) {
-        vrButton.disabled = !event.detail.supported;
-      }, false);
-
-      vrButton.addEventListener('click', function () {
-        if (unityInstance) unityInstance.Module.WebXR.toggleVR();
-      }, false);
-    </script>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>UTCN Campus VR</title>
+<meta name="description" content="Turul virtual VR al Universitatii Tehnice din Cluj-Napoca: harta Clujului si cladirile reale 3D, cu tururi Matterport ale laboratoarelor.">
+<link rel="icon" href="utcn_logo_color.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #2B0B0A; overflow: hidden; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+  #app { position: fixed; inset: 0; }
+  #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; background: #2B0B0A; z-index: 5; text-align: center; }
+  #loading img { width: 220px; margin-bottom: 24px; }
+  #loading h1 { font-size: 34px; margin: 0 0 8px; }
+  #loading p { color: #f3c9c4; margin: 0; font-size: 18px; }
+  #vr { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 4; display: none; background: #A9261E; color: #fff; border: 0;
+        border-radius: 60px; padding: 18px 44px; font-size: 24px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+  #vr:hover { background: #C83A30; }
+  #attr { position: fixed; left: 10px; bottom: 8px; z-index: 3; color: #333; font-size: 12px; background: rgba(255,255,255,.7); padding: 3px 8px; border-radius: 6px; display: none; max-width: 60vw; }
+</style>
+<script>
+  // Cheia Cesium ion (restricționată la adresa site-ului din contul Cesium)
+  window.UTCN_CONFIG = {
+    ionToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub25jZSI6ImZaNnExc21IaVdpeUVXR3YiLCJqdGkiOiJlYTdmOWY2Yy1iZTExLTRhYzgtOGQ1My1lZGQwMTY2MzI4OTAiLCJpZCI6NTc3NDE0LCJzdWIiOiJBcnlNaXJ5IiwiaXNzIjoiaHR0cHM6Ly9hcGkuY2VzaXVtLmNvbSIsImF1ZCI6InV0Y24tdHVyLXZyIiwiaWF0IjoxNzk4NTU1MjgzfQ.0dfTYn8wcb7UkQxTLeL1AcC7wXi2r1SDZ9DdMc19WAQ'
+  };
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="loading"><img src="utcn_logo_white.png" alt="UTCN"><h1>Turul virtual UTCN</h1><p>Se încarcă… / Loading…</p></div>
+<button id="vr">Intră în VR &nbsp;·&nbsp; Enter VR</button>
+<div id="attr"></div>
+<script type="module" src="app.bundle.js?v=1"></script>
+<script>
+  document.addEventListener('utcn-ready', () => {
+    document.getElementById('loading').style.display = 'none';
+    const b = document.getElementById('vr');
+    if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (ok) b.style.display = 'block'; });
+    b.onclick = () => window.UTCN.enterVR().catch(e => console.error(e));
+    const a = document.getElementById('attr');
+    setInterval(() => {
+      const t = window.UTCN.tiles;
+      if (window.UTCN.mode === 'street' && t) { a.textContent = 'Google · ' + t.getAttributions().map(x => x.value).filter(v => typeof v === 'string').join(' · ').replace(/<[^>]+>/g, ''); a.style.display = 'block'; }
+      else a.style.display = 'none';
+    }, 1000);
+  });
+</script>
+</body>
 </html>
